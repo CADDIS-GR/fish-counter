@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="마릿수">
+<title>마릿수 카운터</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Noto+Sans+KR:wght@400;500;700&display=swap');
+
+  :root {
+    --bg: #0a0f0d;
+    --surface: #131a16;
+    --surface2: #1c2620;
+    --accent: #4ade80;
+    --accent-dim: #166534;
+    --text: #f0faf4;
+    --text-muted: #6b8c78;
+    --text-hint: #3d5449;
+    --danger: #f87171;
+    --border: rgba(74, 222, 128, 0.12);
+    --border2: rgba(74, 222, 128, 0.06);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    height: 100dvh;
+    padding: env(safe-area-inset-top, 20px) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+    max-width: 430px;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  .header {
+    padding: 20px 24px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  .header-title {
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+  .header-date {
+    font-size: 11px;
+    color: var(--text-hint);
+    text-align: right;
+  }
+
+  /* Count display */
+  .count-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    position: relative;
+  }
+
+  .count-ring {
+    position: relative;
+    width: 220px;
+    height: 220px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ring-svg {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    transform: rotate(-90deg);
+  }
+
+  .ring-bg {
+    fill: none;
+    stroke: var(--surface2);
+    stroke-width: 2;
+  }
+
+  .ring-fill {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 628;
+    stroke-dashoffset: 628;
+    transition: stroke-dashoffset 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    opacity: 0.5;
+  }
+
+  .count-inner {
+    position: relative;
+    text-align: center;
+  }
+
+  .count-number {
+    font-family: 'DM Serif Display', serif;
+    font-size: 96px;
+    line-height: 1;
+    color: var(--text);
+    transition: transform 0.1s ease, color 0.1s;
+    display: block;
+  }
+
+  .count-number.bump {
+    animation: bump 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes bump {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.18); color: var(--accent); }
+    100% { transform: scale(1); }
+  }
+
+  .count-unit {
+    font-size: 13px;
+    color: var(--text-muted);
+    letter-spacing: 0.06em;
+    margin-top: 4px;
+  }
+
+  /* Timeline chips */
+  .timeline {
+    padding: 0 20px;
+    margin-bottom: 16px;
+    min-height: 48px;
+  }
+
+  .timeline-label {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--text-hint);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .chip {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: var(--surface2);
+    color: var(--text-muted);
+    border: 0.5px solid var(--border2);
+  }
+
+  .chip.mark {
+    background: var(--accent-dim);
+    color: var(--accent);
+    border-color: transparent;
+    font-weight: 500;
+  }
+
+  .chip-empty {
+    font-size: 12px;
+    color: var(--text-hint);
+  }
+
+  /* Buttons */
+  .btn-area {
+    padding: 0 16px;
+    padding-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .btn-main {
+    width: 100%;
+    height: 76px;
+    background: var(--accent);
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: transform 0.1s, opacity 0.1s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-main:active {
+    transform: scale(0.96);
+    opacity: 0.9;
+  }
+
+  .btn-main-text {
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0a0f0d;
+    letter-spacing: -0.02em;
+  }
+
+  .btn-main-icon {
+    font-size: 22px;
+    color: #0a0f0d;
+  }
+
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .btn-sec {
+    height: 56px;
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    font-size: 14px;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 500;
+    color: var(--text-muted);
+    transition: transform 0.1s, background 0.1s;
+  }
+
+  .btn-sec:active {
+    transform: scale(0.96);
+    background: var(--surface2);
+  }
+
+  .btn-sec svg {
+    width: 16px; height: 16px;
+    stroke: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  .btn-reset {
+    height: 44px;
+    background: transparent;
+    border: 0.5px solid rgba(248, 113, 113, 0.2);
+    border-radius: 14px;
+    cursor: pointer;
+    font-size: 13px;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 400;
+    color: var(--danger);
+    opacity: 0.7;
+    transition: opacity 0.1s, background 0.1s;
+  }
+
+  .btn-reset:active { opacity: 1; background: rgba(248,113,113,0.08); }
+
+  /* Confirm overlay */
+  .confirm-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(10,15,13,0.85);
+    z-index: 100;
+    align-items: flex-end;
+    padding-bottom: env(safe-area-inset-bottom, 20px);
+  }
+  .confirm-overlay.show { display: flex; }
+
+  .confirm-sheet {
+    width: 100%;
+    max-width: 430px;
+    margin: 0 auto;
+    background: var(--surface);
+    border-radius: 24px 24px 0 0;
+    padding: 28px 20px 24px;
+    border-top: 0.5px solid var(--border);
+  }
+
+  .confirm-title {
+    font-size: 16px;
+    font-weight: 500;
+    text-align: center;
+    margin-bottom: 6px;
+  }
+
+  .confirm-sub {
+    font-size: 13px;
+    color: var(--text-muted);
+    text-align: center;
+    margin-bottom: 24px;
+  }
+
+  .confirm-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .confirm-btns button {
+    height: 52px;
+    border-radius: 14px;
+    font-size: 15px;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: opacity 0.1s;
+  }
+  .confirm-btns button:active { opacity: 0.8; }
+
+  .btn-cancel-c {
+    background: var(--surface2);
+    color: var(--text-muted);
+  }
+
+  .btn-yes-c {
+    background: var(--danger);
+    color: #fff;
+  }
+
+  /* Ripple */
+  .ripple {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.25);
+    transform: scale(0);
+    animation: ripple-anim 0.5s linear;
+    pointer-events: none;
+  }
+  @keyframes ripple-anim {
+    to { transform: scale(4); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div class="header-title">Fly Fishing</div>
+    <div class="header-date" id="headerDate"></div>
+  </div>
+
+  <div class="count-area">
+    <div class="count-ring">
+      <svg class="ring-svg" viewBox="0 0 220 220">
+        <circle class="ring-bg" cx="110" cy="110" r="100"/>
+        <circle class="ring-fill" id="ringFill" cx="110" cy="110" r="100"/>
+      </svg>
+      <div class="count-inner">
+        <span class="count-number" id="countNum">0</span>
+        <div class="count-unit">마 리</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="timeline">
+    <div class="timeline-label">타임라인</div>
+    <div class="chips" id="chips">
+      <span class="chip-empty">아직 기록 없음</span>
+    </div>
+  </div>
+
+  <div class="btn-area">
+    <button class="btn-main" id="mainBtn" onclick="addFish(event)">
+      <span class="btn-main-icon">＋</span>
+      <span class="btn-main-text">1 마리 추가</span>
+    </button>
+
+    <div class="btn-row">
+      <button class="btn-sec" onclick="addMark()">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+        구간 표시
+      </button>
+      <button class="btn-sec" onclick="undo()">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+        되돌리기
+      </button>
+    </div>
+
+    <button class="btn-reset" onclick="askReset()">오늘 기록 초기화</button>
+  </div>
+</div>
+
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-sheet">
+    <div class="confirm-title">초기화할까요?</div>
+    <div class="confirm-sub">오늘의 모든 기록이 삭제됩니다</div>
+    <div class="confirm-btns">
+      <button class="btn-cancel-c" onclick="cancelReset()">취소</button>
+      <button class="btn-yes-c" onclick="doReset()">초기화</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let count = 0;
+  let log = [];
+
+  const countEl = document.getElementById('countNum');
+  const chipsEl = document.getElementById('chips');
+  const ringEl = document.getElementById('ringFill');
+  const circumference = 628;
+
+  function updateDate() {
+    const d = new Date();
+    const days = ['일','월','화','수','목','금','토'];
+    document.getElementById('headerDate').textContent =
+      (d.getMonth()+1) + '월 ' + d.getDate() + '일 ' + days[d.getDay()] + '요일';
+  }
+  updateDate();
+
+  function fmt(d) {
+    return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+  }
+
+  function updateRing() {
+    const max = Math.max(count, 50);
+    const pct = Math.min(count / max, 1);
+    ringEl.style.strokeDashoffset = circumference * (1 - pct * 0.85);
+  }
+
+  function renderChips() {
+    if (log.length === 0) {
+      chipsEl.innerHTML = '<span class="chip-empty">아직 기록 없음</span>';
+      return;
+    }
+    chipsEl.innerHTML = log.map(e => {
+      if (e.type === 'mark') return `<span class="chip mark">⚑ ${e.time} · ${e.count}마리</span>`;
+      return `<span class="chip">${e.time}</span>`;
+    }).join('');
+    chipsEl.scrollLeft = chipsEl.scrollWidth;
+  }
+
+  function addFish(e) {
+    count++;
+    log.push({ type: 'fish', time: fmt(new Date()), count });
+    countEl.textContent = count;
+    countEl.classList.remove('bump');
+    void countEl.offsetWidth;
+    countEl.classList.add('bump');
+    updateRing();
+    renderChips();
+
+    if (e) {
+      const btn = document.getElementById('mainBtn');
+      const rect = btn.getBoundingClientRect();
+      const ripple = document.createElement('span');
+      ripple.className = 'ripple';
+      const size = 80;
+      ripple.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX - rect.left - size/2}px;top:${e.clientY - rect.top - size/2}px`;
+      btn.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 600);
+    }
+  }
+
+  function addMark() {
+    log.push({ type: 'mark', time: fmt(new Date()), count });
+    renderChips();
+  }
+
+  function undo() {
+    if (log.length === 0) return;
+    const last = log[log.length - 1];
+    if (last.type === 'fish' && count > 0) count--;
+    log.pop();
+    countEl.textContent = count;
+    updateRing();
+    renderChips();
+  }
+
+  function askReset() {
+    document.getElementById('confirmOverlay').classList.add('show');
+  }
+  function cancelReset() {
+    document.getElementById('confirmOverlay').classList.remove('show');
+  }
+  function doReset() {
+    count = 0;
+    log = [];
+    countEl.textContent = '0';
+    ringEl.style.strokeDashoffset = circumference;
+    cancelReset();
+    renderChips();
+  }
+</script>
+</body>
+</html>
